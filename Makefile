@@ -1,7 +1,7 @@
 CXX = g++
 
 CXX_CFLAGS = -w -std=c++14
-CXX_LDFLAGS =
+CXX_LDFLAGS = -O3 -march=native -ffast-math -fopenmp -std=c++17 -I./inc
 
 # 目录
 DIR_OBJ = obj
