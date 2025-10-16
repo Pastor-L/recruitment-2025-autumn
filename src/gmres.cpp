@@ -8,6 +8,7 @@
 #include <chrono>
 #include "sparseMatrix.hpp"
 #include "gmres.hpp"
+#include <omp.h>
 
 using namespace std;
 
@@ -46,6 +47,7 @@ void rotation2(uint Am, double *H, double *cs, double *sn, double *s, uint i) {
 
 double calculateNorm(const double *vec, uint N) {
     double sum = 0.0;
+    #pragma omp parallel for reduction(+:sum)
     for (uint i = 0; i < N; ++i) {
         sum += vec[i] * vec[i];
     }
@@ -54,6 +56,7 @@ double calculateNorm(const double *vec, uint N) {
 
 void spmv(const uint *rowPtr, const uint *colInd, const double *values,
           const double *x, double *y, uint numRows) {
+    #pragma omp parallel for
     for (uint i = 0; i < numRows; ++i) {
         double sum = 0.0;
         for (uint j = rowPtr[i]; j < rowPtr[i + 1]; ++j) {
@@ -65,6 +68,7 @@ void spmv(const uint *rowPtr, const uint *colInd, const double *values,
 
 double dotProduct(const double *x, const double *y, uint N) {
     double sum = 0.0;
+    #pragma omp parallel for reduction(+:sum)
     for (uint i = 0; i < N; ++i) {
         sum += x[i] * y[i];
     }
@@ -72,18 +76,21 @@ double dotProduct(const double *x, const double *y, uint N) {
 }
 
 void daxpy(double alpha, const double *x, double *y, uint N) {
+    #pragma omp parallel for
     for (uint i = 0; i < N; ++i) {
         y[i] += alpha * x[i];
     }
 }
 
 void dscal(double alpha, double *x, uint N) {
+    #pragma omp parallel for
     for (uint i = 0; i < N; ++i) {
         x[i] *= alpha;
     }
 }
 
 void dcopy(const double *src, double *dst, uint N) {
+    #pragma omp parallel for
     for (uint i = 0; i < N; ++i) {
         dst[i] = src[i];
     }
@@ -99,6 +106,8 @@ void sovlerTri(int Am, int i, double *H, double *s) {
 }
 
 RESULT gmres(SpM<double> *A_d, double *x_d, double *_b) {
+    //omp_set_num_threads(8);
+
     // 若要采用其他的稀疏矩阵压缩格式，需从CSR矩阵开始转换，且格式转换的代码必须包含到计时范围内
     const uint N = A_d->nrows;
 
